@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔥 Swahili Loop - Share Your Fire!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #000; color: #fff; }
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 80px; background: #1a1a1a; border-right: 1px solid #333; display: flex; flex-direction: column; align-items: center; padding: 15px 0; position: fixed; height: 100vh; z-index: 1000; }
+        .nav-icon { width: 50px; height: 50px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin: 10px 0; font-size: 24px; transition: all 0.3s; }
+        .nav-icon:hover { background: #333; transform: scale(1.1); }
+        .nav-icon.active { background: #ff0050; }
+        .content { margin-left: 80px; flex: 1; overflow: hidden; }
+        .header { background: #1a1a1a; border-bottom: 1px solid #333; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 24px; font-weight: bold; background: linear-gradient(135deg, #ff0050, #ff6b35); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .feed { height: calc(100vh - 70px); overflow-y: scroll; scroll-snap-type: y mandatory; }
+        .video-card { width: 100%; height: 100vh; scroll-snap-align: start; position: relative; }
+        .video-container { width: 100%; height: 100%; background: #000; position: relative; }
+        .video-container video { width: 100%; height: 100%; object-fit: cover; }
+        .video-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8)); padding: 20px; }
+        .user-info { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ff0050, #ff6b35); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .username { font-weight: bold; font-size: 14px; }
+        .follow-btn { background: #ff0050; border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .side-actions { position: absolute; right: 15px; bottom: 100px; display: flex; flex-direction: column; gap: 20px; }
+        .action-btn { background: none; border: none; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; }
+        .action-icon { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 24px; transition: all 0.2s; }
+        .action-btn:hover .action-icon { background: rgba(255,0,80,0.3); transform: scale(1.15); }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: #1a1a1a; border-radius: 12px; padding: 30px; max-width: 400px; width: 90%; border: 1px solid #333; }
+        .close-modal { float: right; font-size: 28px; cursor: pointer; color: #999; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; background: #333; border: 1px solid #444; border-radius: 6px; color: #fff; }
+        .btn-primary { width: 100%; padding: 12px; background: linear-gradient(135deg, #ff0050, #ff6b35); border: none; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(255,0,80,0.3); }
+        .modal h2 { margin-bottom: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="nav-icon active" onclick="showHome()" title="Nyumba">🏠</div>
+            <div class="nav-icon" onclick="showExplore()" title="Tafuta">🔍</div>
+            <div class="nav-icon" onclick="showUpload()" title="Pakia">📤</div>
+            <div class="nav-icon" onclick="openModal('messagesModal')" title="Ujumbe">💬</div>
+            <div class="nav-icon" onclick="showLiked()" title="Zilizopendwa">❤️</div>
+            <div class="nav-icon" onclick="openModal('profileModal')" title="Profili">👤</div>
+            <div class="nav-icon" onclick="openModal('settingsModal')" title="Mipango">⚙️</div>
+        </div>
+        
+        <div class="content">
+            <div class="header">
+                <div class="logo">🔥 Swahili Loop</div>
+                <input type="text" placeholder="Tafuta videos..." style="padding: 8px 12px; border-radius: 6px; border: 1px solid #333; background: #333; color: #fff; width: 200px;">
+                <div style="font-size: 20px; cursor: pointer;">🔔</div>
+            </div>
+            
+            <div class="feed" id="videoFeed"></div>
+        </div>
+    </div>
+    
+    <!-- LOGIN MODAL -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Karibu Swahili Loop 👋</h2>
+            <div class="form-group">
+                <label>Barua Pepe</label>
+                <input type="email" placeholder="example@swahililoop.com">
+            </div>
+            <div class="form-group">
+                <label>Neno Siri</label>
+                <input type="password" placeholder="••••••••">
+            </div>
+            <button class="btn-primary" onclick="login()">Ingia 🚀</button>
+            <p style="text-align: center; margin-top: 15px; font-size: 14px;">Huna akaunti? <a href="#" onclick="toggleModal('signupModal')" style="color: #ff0050;">Jisajili</a></p>
+        </div>
+    </div>
+    
+    <!-- SIGNUP MODAL -->
+    <div class="modal" id="signupModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('signupModal')">&times;</span>
+            <h2>Jisajili 🔥</h2>
+            <div class="form-group"><label>Jina Kamili</label><input type="text" placeholder="Jina lako"></div>
+            <div class="form-group"><label>@Username</label><input type="text" placeholder="@username"></div>
+            <div class="form-group"><label>Barua Pepe</label><input type="email" placeholder="example@swahililoop.com"></div>
+            <div class="form-group"><label>Neno Siri</label><input type="password" placeholder="••••••••"></div>
+            <div class="form-group"><label>Thibitisha</label><input type="password" placeholder="••••••••"></div>
+            <button class="btn-primary" onclick="signup()">Jisajili 🎬</button>
+            <p style="text-align: center; margin-top: 15px; font-size: 14px;">Una akaunti? <a href="#" onclick="toggleModal('loginModal')" style="color: #ff0050;">Ingia</a></p>
+        </div>
+    </div>
+    
+    <!-- UPLOAD MODAL -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('uploadModal')">&times;</span>
+            <h2>Pakia Video 📹</h2>
+            <div class="form-group"><label>Chagua Video</label><input type="file" accept="video/*"></div>
+            <div class="form-group"><label>Maelezo</label><textarea placeholder="Weka kitu kizuri..." rows="4"></textarea></div>
+            <div class="form-group"><label>Lebo</label><input type="text" placeholder="#kiswahili #viral #swahililoop"></div>
+            <div class="form-group"><label><input type="checkbox"> Ruhusu Maoni</label></div>
+            <button class="btn-primary" onclick="uploadVideo()">Pakia 🚀</button>
+        </div>
+    </div>
+    
+    <!-- PROFILE MODAL -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('profileModal')">&times;</span>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div class="avatar" style="width: 80px; height: 80px; margin: 0 auto; font-size: 32px;">👤</div>
+                <h3 style="margin-top: 10px;">@SwahiliLover</h3>
+            </div>
+            <p><strong>Jina:</strong> Mtumiaji</p>
+            <p><strong>Wanafuata:</strong> 15.3K 🔥</p>
+            <p><strong>Inafuata:</strong> 2.1K</p>
+            <p><strong>Jumla ya Moto:</strong> 247K 🔥</p>
+            <button class="btn-primary" style="margin-top: 15px;" onclick="editProfile()">Tengeneza Profili</button>
+        </div>
+    </div>
+    
+    <!-- SETTINGS MODAL -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('settingsModal')">&times;</span>
+            <h2>Mipango ⚙️</h2>
+            <div style="margin-top: 20px;">
+                <div style="padding: 10px; cursor: pointer; border-bottom: 1px solid #333;" onclick="openSetting('privacy')">🔒 Faragha</div>
+                <div style="padding: 10px; cursor: pointer; border-bottom: 1px solid #333;" onclick="openSetting('notifications')">🔔 Arifa</div>
+                <div style="padding: 10px; cursor: pointer; border-bottom: 1px solid #333;" onclick="openSetting('language')">🌍 Lugha (Kiswahili)</div>
+                <div style="padding: 10px; cursor: pointer; border-bottom: 1px solid #333;" onclick="openSetting('about')">ℹ️ Kuhusu</div>
+                <div style="padding: 10px; cursor: pointer; color: #ff6b35;" onclick="logout()">🚪 Toka</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MESSAGES MODAL -->
+    <div class="modal" id="messagesModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('messagesModal')">&times;</span>
+            <h2>Ujumbe 💬</h2>
+            <div style="max-height: 300px; overflow-y: auto; margin: 15px 0;">
+                <div style="padding: 10px; border-bottom: 1px solid #333; cursor: pointer;">👤 Jackline: Habari! 👋</div>
+                <div style="padding: 10px; border-bottom: 1px solid #333; cursor: pointer;">🎬 Producer_KE: Video yako ilikua fire! 🔥</div>
+                <div style="padding: 10px; border-bottom: 1px solid #333; cursor: pointer;">🌟 Victoria: Tano! Leo nakuwa 100K followers!</div>
+            </div>
+            <input type="text" placeholder="Andika ujumbe..." style="width: 100%; padding: 10px; background: #333; border: 1px solid #444; border-radius: 6px; color: #fff;">
+        </div>
+    </div>
+    
+    <script>
+        // Sample videos data
+        const videos = [
+            { id: 1, user: '@SwahiliLover', title: 'Mpira wa Ajabu! ⚽', fire: 5234, comments: 342, shares: 189, avatar: '⚽' },
+            { id: 2, user: '@DanceQueen', title: 'Harakati za Kuvuta! 💃', fire: 8923, comments: 1024, shares: 456, avatar: '💃' },
+            { id: 3, user: '@ComedyKing', title: 'Matata ya Kila Siku! 😂', fire: 12456, comments: 2341, shares: 890, avatar: '😂' },
+            { id: 4, user: '@MusicProducer', title: 'Wimbo Mpya! 🎵', fire: 23456, comments: 3456, shares: 1234, avatar: '🎵' },
+            { id: 5, user: '@FoodBlogger', title: 'Chakula Kizuri! 🍝', fire: 6789, comments: 567, shares: 234, avatar: '🍽️' }
+        ];
+        
+        let currentUser = null;
+        
+        function init() {
+            currentUser = localStorage.getItem('user');
+            if (!currentUser) {
+                openModal('loginModal');
+            } else {
+                loadFeed();
+            }
+        }
+        
+        function loadFeed() {
+            const feed = document.getElementById('videoFeed');
+            feed.innerHTML = '';
+            videos.forEach(video => {
+                feed.innerHTML += `
+                    <div class="video-card">
+                        <div class="video-container" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center;">
+                            <span style="font-size: 80px;">🎬</span>
+                        </div>
+                        <div class="video-overlay">
+                            <div class="user-info">
+                                <div class="avatar">${video.avatar}</div>
+                                <div class="username">${video.user}</div>
+                                <button class="follow-btn">Fuata</button>
+                            </div>
+                            <div style="font-size: 14px; margin-bottom: 15px;">${video.title}</div>
+                        </div>
+                        <div class="side-actions">
+                            <button class="action-btn" onclick="addFire(${video.id})">
+                                <div class="action-icon">🔥</div>
+                                <span>${video.fire}</span>
+                            </button>
+                            <button class="action-btn" onclick="openModal('commentsModal')">
+                                <div class="action-icon">💬</div>
+                                <span>${video.comments}</span>
+                            </button>
+                            <button class="action-btn" onclick="shareVideo(${video.id})">
+                                <div class="action-icon">↗️</div>
+                                <span>${video.shares}</span>
+                            </button>
+                            <button class="action-btn" onclick="sendGift(${video.id})">
+                                <div class="action-icon">🎁</div>
+                                <span>Hadiahi</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function toggleModal(id) { 
+            ['loginModal', 'signupModal'].forEach(m => closeModal(m));
+            openModal(id);
+        }
+        
+        function login() {
+            localStorage.setItem('user', '@SwahiliLover');
+            closeModal('loginModal');
+            loadFeed();
+        }
+        
+        function signup() {
+            localStorage.setItem('user', '@NewUser');
+            closeModal('signupModal');
+            openModal('loginModal');
+        }
+        
+        function uploadVideo() {
+            alert('Video imeandaliwa kupakiwa! 🚀');
+            closeModal('uploadModal');
+        }
+        
+        function addFire(videoId) {
+            alert(`🔥 Umeweka Moto kwa video ${videoId}!`);
+        }
+        
+        function sendGift(videoId) {
+            alert(`🎁 Hadiahi zinatatuliwa kwa video ${videoId}!\n\nHadiahi za karibu:\n💎 Diamond - 1,000\n👑 Crown - 500\n🌹 Rose - 100`);
+        }
+        
+        function shareVideo(videoId) {
+            alert(`↗️ Video ${videoId} imeshirikiwa!`);
+        }
+        
+        function logout() {
+            localStorage.removeItem('user');
+            closeModal('settingsModal');
+            openModal('loginModal');
+        }
+        
+        function editProfile() {
+            alert('Tengeneza Profili: Haraka zaidi mnamo 2024! 🎬');
+        }
+        
+        function showHome() { loadFeed(); }
+        function showExplore() { alert('Tafuta: Haraka zaidi! 🔍'); }
+        function showUpload() { closeModal('uploadModal'); openModal('uploadModal'); }
+        function showLiked() { alert('Video zilizopendwa: Haraka zaidi! ❤️'); }
+        function openSetting(setting) { alert(`Mipango ya ${setting}: Haraka zaidi!`); }
+        
+        init();
+    </script>
+</body>
+</html>
